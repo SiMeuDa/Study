@@ -8,8 +8,8 @@ class crypto {
 public:
 	virtual ~crypto() = default;
 
-	virtual void cipher(const block, block) = 0;
-	virtual void decipher(const block, block) = 0;
+	virtual void cipher(const block, block&) = 0;
+	virtual void decipher(const block, block&) = 0;
 	virtual void chg_key(const block) = 0;
 	virtual size_t get_block_size(void) const noexcept = 0;
 	//check key's parity bits

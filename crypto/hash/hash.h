@@ -11,14 +11,18 @@ private:
 	hs hash_cons;
 	std::ifstream fin;
 
+
 public:
 	hash() = default;
 	explicit hash(const hs& h) : hash_cons(h){}
 	~hash() {}
+	
 	uint64_t do_hash(std::filesystem::path p)
 	{
 		bool eof = false;
-		uint64_t data = 0, result;
+		uint64_t data = 0, result = 0;
+		size_t bit_len = 0;
+		char str[8];
 		if(std::filesystem::exists(p) & std::filesystem::is_regular_file(p) != true)
 			return 0;
 		
@@ -28,10 +32,17 @@ public:
 
 		while(!eof)
 		{
-			fin.read(reinterpret_cast<char*>(&data), sizeof(data));
+			data = 0;
+			fin.read(str, 8);
 			eof = fin.eof();
+			bit_len = static_cast<size_t>(fin.gcount());
 
-			result = hash_cons.encrypt(data, static_cast<size_t>(fin.gcount()), eof);
+			for(size_t j = 0; j < bit_len; j++)
+				data |= static_cast<uint64_t>(str[j]) << 8 * (7 - j);
+				
+			bit_len *= 8;
+			
+			result = hash_cons.encrypt(data, bit_len, eof);
 		}
 		
 		return result;
@@ -48,16 +59,12 @@ public:
 		for(size_t i = 0; i < len; i+= 8)
 		{
 			data = 0;
-			bit_len = 0;
-			for(size_t j = 0; j < 8; j++)
-			{
-				if(i + j >= len){
-					isLast = true;
-					break;
-				}
+			bit_len = (len > i + 8) ? 8 : len - i;
+
+			for(size_t j = 0; j < bit_len; j++)
 				data |= static_cast<uint64_t>(str[i + j]) << 8 * (7 - j);
-				bit_len += 8;
-			}
+
+			bit_len *= 8;
 
 			result = hash_cons.encrypt(data, bit_len, isLast);
 				

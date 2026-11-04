@@ -43,13 +43,13 @@ public:
 
 	DES(block key);
 	~DES();
-	void cipher(const block, block) override;
-	void decipher(const block, block) override;
+	void cipher(const block, block&) override;
+	void decipher(const block, block&) override;
 	void chg_key(const block) override;
 	void setParity(block) override;
 	size_t get_block_size(void) const noexcept override;
 	
 	uint64_t load64(const block);
-	void store64(uint64_t, block);
+	void store64(uint64_t, block&);
 };
 #endif

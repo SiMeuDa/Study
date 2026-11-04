@@ -9,6 +9,9 @@ private:
 	DES* des_ptr;
 	size_t block_count;
 	uint8_t IV[8] = {0x10, 0x32, 0x54, 0x76, 0x98, 0xBA, 0xDC, 0xFE};
+	uint8_t* output;
+
+	uint64_t merkle(uint64_t input);
 public:
 	HES();
 	~HES();

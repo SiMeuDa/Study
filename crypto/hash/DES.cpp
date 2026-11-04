@@ -3,7 +3,12 @@
 #include <cstdint>
 #include <stdexcept>
 
-DES::DES(block key){ chg_key(key); }
+DES::DES(block key)
+{ 
+	if(init_table)
+		set_IF();
+	chg_key(key); 
+}
 
 DES::~DES() { crypto::secure_erase(EnsubKey); crypto::secure_erase(DesubKey); }
 
@@ -77,7 +82,7 @@ uint64_t DES::load64(block input)
 	return result;
 }
 
-void DES::store64(uint64_t input, block output)
+void DES::store64(uint64_t input, block& output)
 {
 	for(int i = 0; i < 8; i++)
 		output[i] = (input >> (8 * i)) & 0xFF;
@@ -197,7 +202,7 @@ uint64_t DES::FP(uint64_t msg)
                FP_table[7][(msg      ) & 0xFF];
 }
 
-void DES::cipher(const block input, block output)
+void DES::cipher(const block input, block& output)
 {
 	if(input == nullptr ||
 	output == nullptr)
@@ -217,7 +222,7 @@ void DES::cipher(const block input, block output)
 	store64(input64, output);
 }
 
-void DES::decipher(const block input, block output)
+void DES::decipher(const block input, block& output)
 {
 	if(input == nullptr ||
 	output == nullptr)
