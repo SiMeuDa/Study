@@ -70,3 +70,4 @@ Testing/
 myenv/
 *.zip
 !result*.zip
+extracted/
