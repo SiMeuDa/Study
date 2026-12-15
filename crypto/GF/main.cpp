@@ -101,48 +101,75 @@ uint8_t inverse(uint8_t A)
 {
 	if(A == 0)
 		return 0;
+    	
+	constexpr uint16_t C = 0x011B;
+	// r[0] = m(x), r[1] = a(x)
+	// t[0] = 0, t[1] = 1
+	uint16_t r[3] = {C, static_cast<uint16_t>(A), 0};
+       	uint16_t t[3] = {0, 1, 0};
+	uint16_t p = 0;
 
-        constexpr uint16_t C = 0x011B;
-	//inin value	r[0] = m(x), r[1] = a(x)
-	//		t[0] = 0, t[1] = 1
-	uint16_t r[3] = {C, static_cast<uint16_t>(A), C}, t[3] = {0, 1, 0}, p = 0;
 	uint8_t shift[3] = {0, 0, 0};
 
-	//r_(i+1) = r_(i-1)+(q_i(x)*r_i(x))
-	//t_(i+1) = t_(t-1)+(q_i(x)*t_i(x))
-	while(r[0] != 0x01)
-	{
-		//r[2] = r[0] mod r[1]
+    
+	// Extended Euclidean Algorithm
+	while(r[1] != 0)
+    	{
+	    	// r[2] = r[0] mod r[1]
+		r[2] = r[0];
+		p = 0;
 
-		for(shift[0] = 0; shift[0] < 16; shift[0]++)
-			if(r[0] & (0x8000u >> shift[0]))
+		// Polynomial division
+		while(r[2] != 0)
+	       	{
+			int degree[2] = {-1, -1};
+
+		       	// Calculate degree of r[2]
+	    		for(int i = 15; i >= 0; i--)
+			   	if(r[2] & (1u << i)){
+					degree[0] = i;
+		     			break;
+			       	}
+
+	    		// Calculate degree of r[1]
+	    		for(int i = 15; i >= 0; i--)
+				if(r[1] & (1u << i)){
+		    			degree[1] = i;
+		    			break;
+				}
+        
+		    	// Stop if degree(r[2]) < degree(r[1])
+	    		if(degree[0] < degree[1])
 				break;
-		for(shift[1] = 0; shift[1] < 16; shift[1]++)
-			if(r[1] & (0x8000u >> shift[1]))
-				break;
 
-		shift[2] = shift[1] - shift[0];
-		
-		//polynomial modular caculate
-		for(std::size_t i = 0; i <= shift[2]; i++){
-			if(r[2] & (0x8000u >> (shift[0] + i))){
-				r[2] ^= (r[1] << (shift[2] - i));
-				p += (0x8000u >> (shift[0] + i));
-		}}
+	    		shift[2] = degree[0] - degree[1];
 
+
+	    		// Update remainder and quotient
+	    		r[2] ^= (r[1] << shift[2]);
+	    		p ^= (1u << shift[2]);
+		}
+
+
+		// t[2] = t[0] + p(x) * t[1]
 		t[2] = t[0] ^ multiply(p, t[1]);
 
-		//init values
+        
+		// Update values
 		t[0] = t[1];
 		t[1] = t[2];
-
+	
 		r[0] = r[1];
 		r[1] = r[2];
-		r[2] = r[0];
 	}
 
+
+    
+	// Check GCD
+	if(r[0] != 0x01)
+    	    return 0;
+
 	return static_cast<uint8_t>(t[0]);
-	
 }
 
 
@@ -185,5 +212,11 @@ int main(int argc, char* argv[])
 		if((ty.find("n") == 0) or (ty.find("N") == 0))
 			break;
 	}while(true);
+
+	for(uint8_t i = 1; i < 0xFF; ++i){
+		if(multiply(i, inverse(i)) != 0x01){
+			std::cerr << "invalid inverse logic(" << static_cast<int>(i) << ")" << std::endl;
+			break;
+	}}
 	return 0;
 }
