@@ -53,33 +53,96 @@ void hex_print(uint8_t val)
 
 uint8_t multiply(uint8_t A, uint8_t B)
 {
-	uint8_t result = 0;
 	uint16_t AB = 0;
-	uint16_t Ab = static_cast<uint16_t>(A), aB = static_cast<uint16_t>(B);
+	uint16_t a = static_cast<uint16_t>(A), b = static_cast<uint16_t>(B);
         constexpr uint16_t C = 0x011B;
 
 	//polynomial multiply
 	for(std::size_t i = 0; i < 8; i++)
 	{
-		if(aB & 0x01u)
-			AB ^= Ab;
+		if(b & 0x01u)
+			AB ^= a;
 
-		Ab <<= 1;
-		aB >>= 1;
+		a <<= 1;
+		b >>= 1;
 	}
 
 	//polynomial divide with C(GF(2^8) standard polynomial)
-
 	for(std::size_t i = 0; i < 8; i++)
-		if(AB & (0x0001u << (15 - i)))
+		if(AB & (0x0100u << (7 - i)))
 			AB ^= static_cast<uint16_t>(C << (7 - i));
 	
 	return static_cast<uint8_t>(AB);
 }
 
+
+uint16_t multiply(uint16_t A, uint16_t B)
+{
+	constexpr uint32_t C = 0x0000011B;
+	uint32_t AB = 0, a = static_cast<uint32_t>(A), b = static_cast<uint32_t>(B);
+
+	for(std::size_t i = 0; i < 16; i++)
+	{
+		if(b & 0x01u)
+			AB ^= a;
+		a <<= 1;
+		b >>= 1;
+	}
+
+	for(std::size_t i = 0; i < 24; i++)
+		if(AB & (0x00000100u << (23 - i)))
+			AB ^= static_cast<uint32_t>(C << (23 - i));
+
+	return static_cast<uint16_t>(AB);
+}
+
+
 uint8_t inverse(uint8_t A)
 {
+	if(A == 0)
+		return 0;
 
+        constexpr uint16_t C = 0x011B;
+	//inin value	r[0] = m(x), r[1] = a(x)
+	//		t[0] = 0, t[1] = 1
+	uint16_t r[3] = {C, static_cast<uint16_t>(A), C}, t[3] = {0, 1, 0}, p = 0;
+	uint8_t shift[3] = {0, 0, 0};
+
+	//r_(i+1) = r_(i-1)+(q_i(x)*r_i(x))
+	//t_(i+1) = t_(t-1)+(q_i(x)*t_i(x))
+	while(r[0] != 0x01)
+	{
+		//r[2] = r[0] mod r[1]
+
+		for(shift[0] = 0; shift[0] < 16; shift[0]++)
+			if(r[0] & (0x8000u >> shift[0]))
+				break;
+		for(shift[1] = 0; shift[1] < 16; shift[1]++)
+			if(r[1] & (0x8000u >> shift[1]))
+				break;
+
+		shift[2] = shift[1] - shift[0];
+		
+		//polynomial modular caculate
+		for(std::size_t i = 0; i <= shift[2]; i++){
+			if(r[2] & (0x8000u >> (shift[0] + i))){
+				r[2] ^= (r[1] << (shift[2] - i));
+				p += (0x8000u >> (shift[0] + i));
+		}}
+
+		t[2] = t[0] ^ multiply(p, t[1]);
+
+		//init values
+		t[0] = t[1];
+		t[1] = t[2];
+
+		r[0] = r[1];
+		r[1] = r[2];
+		r[2] = r[0];
+	}
+
+	return static_cast<uint8_t>(t[0]);
+	
 }
 
 
