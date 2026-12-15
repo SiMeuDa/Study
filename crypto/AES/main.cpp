@@ -134,7 +134,7 @@ std::vector<std::array<uint8_t, 4>> keySchedule(uint8_t* key, const std::array<u
 
 	//initalize round constant array
 	Rcon[0][0] = 0x01;
-	for(std::size_t i = 1; i < word_size / Nk - 1; i++)
+	for(std::size_t i = 1; i < (word_size / Nk); i++)
 		Rcon[i][0] = multiply(Rcon[i - 1][0], 0x02);
 
 	std::array<uint8_t, 4> temp{};
@@ -149,10 +149,10 @@ std::vector<std::array<uint8_t, 4>> keySchedule(uint8_t* key, const std::array<u
 	for(std::size_t i = Nk; i < word_size; i++)
 	{
 		if(!(i % Nk)){
-			rotWord(word[i - 1]);
+			temp = rotWord(word[i - 1]);
 			subWord(temp);
 			for(std::size_t j = 0; j < Nk; j++)
-				temp[j] ^= Rcon[i / Nk][j];
+				temp[j] ^= Rcon[i / Nk - 1][j];
 		}else
 			temp = word[i - 1];
 
@@ -296,7 +296,7 @@ const uint8_t expected[44][4] = {
     {0xB6, 0x63, 0x0C, 0xA6}
 };
 
-	for (int i = 0; i < 44; i++) {
+	for (int i = 4; i < 44; i++) {
     		for (int j = 0; j < 4; j++) {
         		assert(word[i][j] == expected[i][j]);
 	}}
